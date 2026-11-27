@@ -329,3 +329,8 @@ code {
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
 }
+
+/* site-chrome-guard: a link in the top bar or footer never breaks inside itself; rows wrap
+   whole links instead and no bar is held to a fixed height. */
+.site-head .brand { flex-shrink: 0; white-space: nowrap; }
+.site-head nav a, .site-foot a { white-space: nowrap; }
