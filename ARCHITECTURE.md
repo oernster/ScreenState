@@ -365,11 +365,15 @@ Windows itself decides where to maximise it.
    restore has ended, in a watch of its own, until the user's first key press or click, the ceiling,
    a newer restore or the user stopping one; what it does then goes to the log, since the report has
    been handed over. After a sign-in restore that watch also puts away, as step 6 does, each window
-   the profile does not name that arrives meanwhile (FR-089), because Windows starts the sign-in
-   entries one at a time and the ones queued after this product arrive once its sweep is done. Each
-   is dealt with once; one asked to close and still there at the user's first key press or click or
-   the ceiling is minimised. A sign-in restore stopped part way begins no watch at all; a newer
-   restore or Stop ends a running one, leaving its windows to whatever comes next.
+   the profile does not name that arrives (FR-089), because Windows starts the sign-in entries one
+   at a time and the ones queued after this product arrive once its sweep is done. That part
+   outlasts the first key press or click: it ends when the shell that started the agent writes its
+   RunOnce finish (event 9706) to the Shell-Core log; it also ends when that shell's process ends. Both are
+   callbacks from Windows (`startup_windows.go`); the waits in between set no deadline. Where
+   neither can be heard it ends at the first key press or click, as the placing part does. Each
+   window is dealt with once; one asked to close and still there when the start-up has finished is
+   minimised. A sign-in restore stopped part way begins no watch at all; a newer restore or Stop
+   ends a running one, leaving its windows to whatever comes next.
 6. Once every entry is settled, each window the profile does not name is put out of the way
    (FR-063). It is minimised; at sign-in with FR-064 turned on it is asked to close instead (see
    What a restore never does). The restore then waits for the windows it asked and for no others:

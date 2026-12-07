@@ -48,7 +48,7 @@ var portMethods = map[string]bool{
 	"Place": true, "Preparing": true, "Ready": true, "RebuildTaskbarButton": true,
 	"Restack": true, "Running": true, "Save": true, "SetCeiling": true,
 	"SetCloseStrangers": true, "SetEnabled": true, "SetSkippedVersion": true,
-	"SetUpdateCheckEnabled": true, "SkippedVersion": true, "Sleep": true,
+	"SetUpdateCheckEnabled": true, "SignInStartup": true, "SkippedVersion": true, "Sleep": true,
 	"StackingOrder": true, "Step": true, "Touched": true, "Unreadable": true,
 	"UpdateCheckEnabled": true, "Watch": true, "Window": true, "Windows": true,
 }

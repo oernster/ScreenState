@@ -440,16 +440,21 @@ by the flag the sign-in entry carries (FR-046).
 
 **FR-089 Windows that arrive once a sign-in restore is ready**
 Priority: Should
-Requirement: After the restore that runs at sign-in says ready, until the
-user's first key press or mouse click or the ceiling (FR-079), the ScreenState
-agent shall put away, as FR-063 and FR-064 describe, each visible window not
-already minimised whose application the profile does not name, excluding its
-own windows. It shall deal with each window once: one asked to close and still
-open at that key press or click or the ceiling shall be minimised. It shall
-record each in the log, since the report has already been handed over. A
-restore asked for through Apply or the tray shall do none of this, nor shall a
-sign-in restore the user stopped or a newer restore replaced; a newer restore
-or Stop ends the watch, leaving the windows to whatever comes next.
+Requirement: After the restore that runs at sign-in says ready, until Windows
+reports that the shell which started the agent has finished starting the
+sign-in applications (or that shell's process ends), the ScreenState agent shall
+put away, as FR-063 and FR-064 describe, each visible window not already
+minimised whose application the profile does not name, excluding its own
+windows. The user's first key press or mouse click shall not end this. It shall
+deal with each window once: one asked to close and still open when the
+start-up has finished shall be minimised. It shall record each in the log,
+since the report has already been handed over. Where the end of the start-up
+cannot be heard (the agent was not started by the shell; the event log
+cannot be read) it shall end at the first key press or mouse click or the
+ceiling instead and the log shall say why. A restore asked for through Apply or
+the tray shall do none of this, nor shall a sign-in restore the user stopped or
+a newer restore replaced; a newer restore or Stop ends the watch, leaving the
+windows to whatever comes next.
 Rationale: reported 2026-12-07 by the owner. Windows starts the applications in
 the sign-in entries one at a time, each after the last has finished starting,
 so the ones queued after this product start once its restore is under way or
@@ -457,17 +462,30 @@ over; measured that day, PCPanel was started last of sixteen, 93 seconds after
 Explorer and eight seconds after the restore said ready; it came up on top of
 the arrangement. FR-063 sweeps once, so it cannot see them. The order Explorer
 uses is not the order of the entries, so starting this product later is no
-answer. It ends at the first key press or click because from then on a window
-appearing is one the user opened. It is the sign-in restore alone for the
-reason FR-064 is.
+answer. The first build ended at the first key press or click; at the next
+sign-in that same day the owner clicked at 16:16:08, Explorer started PCPanel
+at 16:16:08.939 and its window came at 16:16:09.933, so the sweep had already
+ended. The end is an event, never a timer (ruled by the owner, 2026-12-07):
+Explorer writes event 9706 of the Shell-Core log as it finishes each registry
+key. On all ten sign-ins the log held (2026-11-27 to 2026-12-07) the shell's
+Explorer ran the machine's Run key, the user's Run key, the packaged start-up
+tasks, then RunOnce; its RunOnce finish was its last step; that day it came
+at 16:16:15.644. A 32-bit Run key enumerated afterwards by another process is
+not waited for. The cost, accepted with the ruling: a window the user opens
+before the start-up has finished is put away too. It is the sign-in restore
+alone for the reason FR-064 is.
 Acceptance: Given the setting of FR-064 on and a sign-in restore that has said
 ready, when a window of an application the profile does not name appears, then
-it is asked to close once and the log names it; where it is still open at the
-user's first key press, it is minimised and the log says it did not close.
-Given the setting off, then it is minimised. Given a restore through Apply,
-then it is left alone.
+it is asked to close once and the log names it; where it is still open when the
+start-up finishes, it is minimised and the log says it did not close. Given the
+setting off, then it is minimised. Given the user's first click and then such a
+window before the start-up has finished, then it is put away. Given such a
+window after the start-up has finished, then it is left alone. Given the
+start-up cannot be heard, then the log says so and the first key press or click
+ends the watch. Given a restore through Apply, then it is left alone.
 Verified by: application tests over the fake desktop and the fake events, one
-per case.
+per case; Windows tests that the shell's RunOnce finish and a process ending are
+heard (startup_windows_test.go); the check by hand at a real sign-in.
 
 **FR-065 Progress while a restore runs**
 Priority: Should
@@ -741,7 +759,8 @@ Requirement: While a restore runs (and while FR-033 and FR-089 watch the
 desktop after it) the ScreenState agent shall read the desktop again only when Windows
 reports a change: a window created, shown, hidden, cloaked, uncloaked,
 destroyed or moved; the displays changing; a taskbar button added, taken away or
-flashing (FR-080). Where the agent needs to know that something will not happen (an application asked for a window shows none,
+flashing (FR-080); after a sign-in restore, the shell finishing its start-up
+(FR-089). Where the agent needs to know that something will not happen (an application asked for a window shows none,
 a window asked to close stays open) it shall stop waiting at whichever comes
 first of the user's first key press or mouse click after the restore began and
 the ceiling; a click on a splash (FR-078) is not counted. It shall then report
@@ -1555,7 +1574,7 @@ requirement or is recorded as deliberately unaddressed.
 | Ranks damaged by a hand edit | DATA-007. The profile restores as holding no ranks. |
 | An older build opening a ranked profile | DATA-006. It lists and applies it, ignoring the ranks; a rewrite by it drops them. |
 | A window captured minimised | Ranked like any other (FR-081); stacking a minimised window changes nothing on screen. |
-| An application the profile does not name starting after "ready" | FR-089 at sign-in, until the first key press or click or the ceiling; Apply leaves it alone. |
+| An application the profile does not name starting after "ready" | FR-089 at sign-in, until Windows has finished starting the sign-in applications; Apply leaves it alone. |
 | An application raising its own window after "ready" | Not fought. Keeping the order once a restore has ended stays out of scope (OOS-2); FR-033 watches position, not order. |
 
 ---

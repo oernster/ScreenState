@@ -16,7 +16,9 @@ import (
 // first key press or mouse click is the event that says so: they have taken
 // the desktop over. The ceiling bounds a restore nobody touches; it is one of
 // two timers, the other being the flash series FR-080 waits out before the
-// taskbar buttons are rebuilt.
+// taskbar buttons are rebuilt. After a sign-in restore, Windows saying it has
+// finished starting the sign-in applications is one more event (FR-089); the
+// windows that arrive until then wait on events alone.
 
 // waiting is what a restore waits on: the watch, the ceiling and whether the
 // user has taken over yet.
@@ -36,8 +38,13 @@ type deadlineOnly struct {
 	clock Clock
 }
 
-// Next waits for the deadline.
+// Next waits for the deadline. With none it waits for the context to end, the
+// one event it can hear.
 func (watch deadlineOnly) Next(ctx context.Context, deadline time.Time) (Wake, error) {
+	if deadline.IsZero() {
+		<-ctx.Done()
+		return WakeDeadline, ctx.Err()
+	}
 	if err := watch.clock.Sleep(ctx, deadline.Sub(watch.clock.Now())); err != nil {
 		return WakeDeadline, err
 	}
@@ -114,14 +121,14 @@ func (service *RestoreService) whyGivenUp(state *restoreState) string {
 
 // keepWatching carries on FR-033's watch of the windows a restore placed after
 // the restore itself has ended, so a window that moves itself once the splash
-// says ready is still put back. After a sign-in restore it also puts away the
-// windows the profile does not name that arrive meanwhile (FR-089). It stops at
-// the user's first key press or click, at the ceiling or when a newer restore
+// says ready is still put back; that part stops at the user's first key press
+// or click or at the ceiling. After a sign-in restore it also puts away the
+// windows the profile does not name that arrive until Windows has finished
+// starting the sign-in applications (FR-089). Both stop when a newer restore
 // begins.
 //
-// It is a watch of its own, begun as the restore's ends. The restore's watch
-// saw no key press or click (givenUp would say so), so none has come between
-// the two worth counting.
+// It is a watch of its own, begun as the restore's ends; whether the restore's
+// watch heard the user take over is carried across.
 //
 // What it does goes to the log, never to the report, which the restore has
 // already handed over for reading: writing to it now would race whoever reads
@@ -132,7 +139,7 @@ func (service *RestoreService) keepWatching(
 	state *restoreState,
 	why trigger,
 ) {
-	if (len(state.placed) == 0 && why != atSignIn) || service.givenUp(state) {
+	if why != atSignIn && (len(state.placed) == 0 || service.givenUp(state)) {
 		return
 	}
 	watchCtx, stop := context.WithCancel(ctx)
@@ -149,14 +156,15 @@ func (service *RestoreService) keepWatching(
 
 	scratch := NewReport(state.report.Profile, service.clock.Now())
 	tail := &restoreState{
-		report:  scratch,
-		placed:  snapshotPlaced(state.placed),
-		waiting: waiting{watch: watch, deadline: state.waiting.deadline, ceiling: state.waiting.ceiling},
+		report: scratch,
+		placed: snapshotPlaced(state.placed),
+		waiting: waiting{watch: watch, deadline: state.waiting.deadline, ceiling: state.waiting.ceiling,
+			touched: state.waiting.touched},
 	}
 	for _, placed := range tail.placed {
 		scratch.Track(placed.application)
 	}
-	late := service.lateStrangersFor(profile, why, scratch)
+	late := service.lateStrangersFor(ctx, profile, why, scratch)
 	go func() {
 		defer stop()
 		defer func() {
@@ -167,13 +175,24 @@ func (service *RestoreService) keepWatching(
 		// Once before the first wait: a window that arrived while the restore
 		// waited out the flashing (FR-080) has already been and gone as an
 		// event.
-		service.putAwayLate(ctx, late, scratch)
-		for (len(tail.placed) > 0 || late.active) && !service.givenUp(tail) {
-			if err := service.await(ctx, tail); err != nil {
+		if late.sweeping(service.givenUp(tail)) {
+			service.putAwayLate(ctx, late, scratch)
+		}
+		for {
+			placing := len(tail.placed) > 0 && !service.givenUp(tail)
+			sweeping := late.sweeping(service.givenUp(tail))
+			if !placing && !sweeping {
 				break
 			}
-			service.recheck(ctx, tail)
-			service.putAwayLate(ctx, late, scratch)
+			if err := service.awaitAfterwards(ctx, tail, late, placing, sweeping); err != nil {
+				break
+			}
+			if placing {
+				service.recheck(ctx, tail)
+			}
+			if sweeping {
+				service.putAwayLate(ctx, late, scratch)
+			}
 		}
 		// A newer restore ending this watch takes the desktop over from it, so
 		// nothing is put away behind that restore's back.
@@ -182,6 +201,44 @@ func (service *RestoreService) keepWatching(
 		}
 		service.logAfterwards(scratch)
 	}()
+}
+
+// awaitAfterwards waits for the next event after a restore. While the placed
+// windows are still watched the ceiling bounds the wait; once only late windows
+// are, it has no deadline, so an event ends it and nothing else: a change, the
+// user taking over or Windows finishing its sign-in start-up (FR-089).
+func (service *RestoreService) awaitAfterwards(
+	ctx context.Context,
+	tail *restoreState,
+	late *lateStrangers,
+	placing, sweeping bool,
+) error {
+	deadline := tail.waiting.deadline
+	if !placing && late.heard() {
+		deadline = time.Time{}
+	}
+	waitCtx, endWait := context.WithCancel(ctx)
+	defer endWait()
+	if sweeping && late.heard() {
+		go func() {
+			select {
+			case <-late.startup:
+				endWait()
+			case <-waitCtx.Done():
+			}
+		}()
+	}
+	wake, err := tail.waiting.watch.Next(waitCtx, deadline)
+	if err != nil {
+		// The wait ended by Windows finishing its start-up is an answer, not a
+		// fault; the context ending is the watch being stopped.
+		return ctx.Err()
+	}
+	if wake == WakeTouched && !tail.waiting.touched {
+		tail.waiting.touched = true
+		service.log.Step("a key press or click took the desktop over")
+	}
+	return nil
 }
 
 // logAfterwards writes what the watch after a restore did: every note and every

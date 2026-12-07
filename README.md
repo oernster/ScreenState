@@ -20,7 +20,8 @@ People who arrange the same windows across the same displays every time they sig
 across several monitors; they would rather not.
 
 It is not for arranging windows as you work: it acts when you sign in or press Apply and in the
-short watch that follows, until your first key press or click; never continuously. Nor is it for bringing back what is inside an application, nor for anything but
+short watch that follows (until your first key press or click; after sign-in, until Windows has
+finished starting your sign-in applications); never continuously. Nor is it for bringing back what is inside an application, nor for anything but
 Windows.
 
 ## What it does
@@ -58,8 +59,9 @@ Windows.
   from the window you are typing in; no taskbar button is left lit, red or missing its icon.
 - **Puts away the windows the profile does not name**, by minimising them; at sign-in it can close
   them instead, if you turn that on. Windows starts your sign-in applications one at a time, so
-  some arrive after the desktop says ready: until your first key press or click, each window of
-  that kind is put away the same way, once. Apply never does this.
+  some arrive after the desktop says ready: until Windows says it has finished starting them, each
+  window of that kind is put away the same way, once, even after you have started typing or
+  clicking. Apply never does this.
 - **Reports what it could not do**, naming each application and the reason; the report is a click
   away in the tray menu and in the manager's Help. The tray icon's tooltip says what the last
   restore did and is read again after every restore, wherever it was started. While the last

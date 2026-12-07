@@ -117,8 +117,10 @@ that has not appeared, the ceiling the user chooses, putting away the windows a
 profile does not name with no window title reaching the log, waiting after the
 requests to close for the windows asked alone (a window that appears later
 does not hold the restore), putting away the windows a profile does not name
-that arrive once a sign-in restore has said ready, each dealt with once, none
-after Apply and none after a stopped restore (`restore_late_test.go`), the
+that arrive once a sign-in restore has said ready, each dealt with once, past
+the first click until Windows has finished starting the sign-in applications,
+none after that and none after Apply or a stopped restore, with the first click
+ending it where the start-up cannot be heard (`restore_late_test.go`), the
 progress reading, the
 splash's words, the wait for the taskbar flashing to end, the click sent to the
 taskbars and the buttons built afresh, watching the desktop after a restore,
@@ -151,7 +153,7 @@ tests share.
 | `runlog` | a real log file, its header and its steps; a run keeping the 10 most recent restores with the header of each one's run; a long log of fewer restores kept whole |
 | `clock` | the real clock the application layer is given through its `Clock` port |
 | `instance` | a real named mutex |
-| `win32` | the naming rules, the stacking-order rules (the nearest real window above, the walk down from the top, the highest of several windows, a restack chaining beneath the last window that moved) and the rule that a click on a splash is not the user taking over, on any platform; behind a build tag, the probes that read the real desktop (its windows, a running application and a press on the taskbar traced to its top-level window), the flash series worked out from the machine's settings and a taskbar button added or taken away waking the watch a restore waits on; behind the same tag and skipped unless `SCREENSTATE_DESKTOP_PROBE` is set, `TestMaximisingDoesNotActivate`, which opens two windows of its own and places one maximised to prove the placing does not activate it; `TestPlacingKeepsTheStackingOrder`, which puts one of its windows behind the other and places it normal then maximised to prove it stays behind; in `restack_windows_test.go`, the stacking order read with the window on top first, a restack putting a recorded order back and a restack that activates nothing, against a control that does |
+| `win32` | the naming rules, the stacking-order rules (the nearest real window above, the walk down from the top, the highest of several windows, a restack chaining beneath the last window that moved) and the rule that a click on a splash is not the user taking over, on any platform; behind a build tag, the probes that read the real desktop (its windows, a running application and a press on the taskbar traced to its top-level window), the flash series worked out from the machine's settings and a taskbar button added or taken away waking the watch a restore waits on; the shell's RunOnce finish heard from the event log, a process ending heard and a process the shell did not start refused (`startup_windows_test.go`); behind the same tag and skipped unless `SCREENSTATE_DESKTOP_PROBE` is set, `TestMaximisingDoesNotActivate`, which opens two windows of its own and places one maximised to prove the placing does not activate it; `TestPlacingKeepsTheStackingOrder`, which puts one of its windows behind the other and places it normal then maximised to prove it stays behind; in `restack_windows_test.go`, the stacking order read with the window on top first, a restack putting a recorded order back and a restack that activates nothing, against a control that does |
 | `setup` | the version comparison, the payload extraction with its fence against an archive entry that climbs out of the install directory, copying and removing trees, the install and state directories and the sign-in entry; the installed agent told from a program of the same name elsewhere, by path and against the real process table with the test's own process (it reads the table and ends nothing) |
 | `internal/ui` | the splash: its palette read from `theme.css`, its logo reduced from the master and how it hears input; the tray's attention badge, drawn in the theme's colours in the corner over the artwork; the icon Windows builds from it once per theme |
 

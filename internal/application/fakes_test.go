@@ -96,9 +96,38 @@ type fakeEvents struct {
 	// takenOver is the user having pressed a key or clicked while nothing was
 	// waiting, which only Touched hears (FR-087).
 	takenOver bool
+	// startup is Windows' sign-in start-up (FR-089), closed by the test when
+	// Windows has finished; nil means it finished long ago. startupErr refuses
+	// to say. tailDeadlines holds the deadline each wait after the restore was
+	// given.
+	startup       chan struct{}
+	startupErr    error
+	tailDeadlines []time.Time
 }
 
 func (events *fakeEvents) FlashSeries() time.Duration { return events.series }
+
+func (events *fakeEvents) SignInStartup(context.Context) (<-chan struct{}, error) {
+	events.mutex.Lock()
+	defer events.mutex.Unlock()
+	if events.startupErr != nil {
+		return nil, events.startupErr
+	}
+	if events.startup == nil {
+		finished := make(chan struct{})
+		close(finished)
+		return finished, nil
+	}
+	return events.startup, nil
+}
+
+// deadlinesAfterwards answers the deadline each wait after the restore was
+// given, in order.
+func (events *fakeEvents) deadlinesAfterwards() []time.Time {
+	events.mutex.Lock()
+	defer events.mutex.Unlock()
+	return append([]time.Time(nil), events.tailDeadlines...)
+}
 
 func (events *fakeEvents) Watch(context.Context) (DesktopWatch, error) {
 	events.mutex.Lock()
@@ -141,6 +170,9 @@ func (watch *fakeWatch) Next(ctx context.Context, deadline time.Time) (Wake, err
 	events.waits++
 	touched := !watch.tail && events.waits == events.touchAt
 	flashing := events.flashAt[events.waits]
+	if watch.tail {
+		events.tailDeadlines = append(events.tailDeadlines, deadline)
+	}
 	events.mutex.Unlock()
 	if watch.tail {
 		if afterwards == nil {

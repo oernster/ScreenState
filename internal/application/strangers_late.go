@@ -23,11 +23,19 @@ const lateUnreadable = "the windows could not be read to put away the windows th
 //
 // It acts for the sign-in restore alone, as closing does (FR-064): after Apply
 // a window that appears belongs to the session the user is working in.
+//
+// It ends when Windows says it has finished starting the sign-in applications,
+// not at the user's first key press or click: measured 2026-12-07, PCPanel's
+// window came a second after the first click, while Windows was still starting
+// it. Where that cannot be heard it ends at the first key press or click.
 type lateStrangers struct {
 	// active is false for every restore but the sign-in one, which leaves the
 	// watch doing what FR-033 asks and nothing more.
 	active  bool
 	profile domain.Profile
+	// startup closes once Windows has finished its sign-in start-up; nil where
+	// that cannot be heard.
+	startup <-chan struct{}
 	// closing is the setting FR-064 reads, read once as the watch begins.
 	closing bool
 	// seen holds every window already dealt with, so none is asked twice: an
@@ -44,6 +52,7 @@ type lateStrangers struct {
 // nothing of anybody, as it does for the sweep (closeWanted); the report says
 // why, since it is the watch's own scratch report and reaches the log.
 func (service *RestoreService) lateStrangersFor(
+	ctx context.Context,
 	profile domain.Profile,
 	why trigger,
 	report *Report,
@@ -57,6 +66,13 @@ func (service *RestoreService) lateStrangersFor(
 	if !late.active {
 		return late
 	}
+	startup, err := service.events.SignInStartup(ctx)
+	if err != nil {
+		report.Note("Windows' sign-in start-up could not be heard, so the windows that appear"+
+			" once the desktop is ready are put away until the first key press or click: %v", err)
+	} else {
+		late.startup = startup
+	}
 	closing, err := service.strangers.CloseStrangers()
 	if err != nil {
 		report.Note("the setting for windows this profile does not name could not be read,"+
@@ -67,13 +83,36 @@ func (service *RestoreService) lateStrangersFor(
 	return late
 }
 
+// heard reports whether the end of Windows' sign-in start-up can be heard.
+func (late *lateStrangers) heard() bool { return late.startup != nil }
+
+// startupOver reports whether Windows has said its sign-in start-up is over.
+func (late *lateStrangers) startupOver() bool {
+	select {
+	case <-late.startup:
+		return true
+	default:
+		return false
+	}
+}
+
+// sweeping reports whether late windows are still to be put away: for a sign-in
+// restore, until Windows has finished starting the sign-in applications; where
+// that cannot be heard, until the user takes the desktop over.
+func (late *lateStrangers) sweeping(takenOver bool) bool {
+	if !late.active {
+		return false
+	}
+	if late.heard() {
+		return !late.startupOver()
+	}
+	return !takenOver
+}
+
 // putAwayLate puts away every window the profile does not name that has not
 // been dealt with yet: asked to close where the setting says so, else
 // minimised (FR-089).
 func (service *RestoreService) putAwayLate(ctx context.Context, late *lateStrangers, report *Report) {
-	if !late.active {
-		return
-	}
 	windows, err := service.desktop.Windows(ctx)
 	if err != nil {
 		report.Note(lateUnreadable, err)
@@ -113,8 +152,8 @@ func (service *RestoreService) putAwayLate(ctx context.Context, late *lateStrang
 }
 
 // settleLate minimises the late windows asked to close that are still there
-// as the watch ends: a window that has not gone by the time the user has moved
-// on is not going (FR-064, FR-089).
+// as the watch ends: a window that has not gone by the time Windows has
+// finished starting everything is not going (FR-064, FR-089).
 func (service *RestoreService) settleLate(ctx context.Context, late *lateStrangers, report *Report) {
 	if len(late.asked) == 0 {
 		return

@@ -116,3 +116,8 @@ func (*Events) Watch(context.Context) (application.DesktopWatch, error) {
 
 // FlashSeries answers zero: there is no taskbar to flash.
 func (*Events) FlashSeries() time.Duration { return 0 }
+
+// SignInStartup refuses: there is no Windows start-up to hear.
+func (*Events) SignInStartup(context.Context) (<-chan struct{}, error) {
+	return nil, ErrNotWindows
+}

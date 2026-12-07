@@ -234,6 +234,11 @@ type DesktopEvents interface {
 	// on this machine, read when asked (FR-080); zero where it cannot be known,
 	// which means nothing is waited for.
 	FlashSeries() time.Duration
+	// SignInStartup answers a channel closed once Windows has finished starting
+	// the applications it starts at sign-in; it is closed too once whatever was
+	// starting them has gone (FR-089). Where that cannot be heard it answers why. Listening
+	// ends when ctx ends.
+	SignInStartup(ctx context.Context) (<-chan struct{}, error)
 }
 
 // DesktopWatch is one watch of the desktop, begun by DesktopEvents.
@@ -242,7 +247,7 @@ type DesktopWatch interface {
 	// first key press or mouse click since the watch began; the deadline.
 	// It answers which. Where the context ends first it answers its error. The
 	// user taking over is answered once; after that only changes and the
-	// deadline are.
+	// deadline are. A zero deadline is none: only an event ends the wait.
 	Next(ctx context.Context, deadline time.Time) (Wake, error)
 	// Flashing answers the windows whose taskbar button the shell reported
 	// flashing since it was last asked, then forgets them (FR-080).

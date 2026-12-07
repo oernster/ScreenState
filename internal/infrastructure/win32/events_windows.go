@@ -112,14 +112,18 @@ func (*Events) Watch(ctx context.Context) (application.DesktopWatch, error) {
 }
 
 // Next waits for whichever comes first: a change, a flash, the user's first
-// key or click, the deadline.
+// key or click, the deadline. A zero deadline sets no timer at all.
 func (watch *desktopWatch) Next(ctx context.Context, deadline time.Time) (application.Wake, error) {
-	remaining := time.Until(deadline)
-	if remaining <= 0 {
-		return application.WakeDeadline, nil
+	var expired <-chan time.Time
+	if !deadline.IsZero() {
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return application.WakeDeadline, nil
+		}
+		timer := time.NewTimer(remaining)
+		defer timer.Stop()
+		expired = timer.C
 	}
-	timer := time.NewTimer(remaining)
-	defer timer.Stop()
 	touched := watch.touched
 	if watch.touchReported {
 		touched = nil
@@ -134,7 +138,7 @@ func (watch *desktopWatch) Next(ctx context.Context, deadline time.Time) (applic
 		return application.WakeChanged, nil
 	case <-watch.flash:
 		return application.WakeFlashed, nil
-	case <-timer.C:
+	case <-expired:
 		return application.WakeDeadline, nil
 	}
 }
