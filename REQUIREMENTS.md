@@ -437,6 +437,35 @@ ask for (ruled by the owner, 2026-09-20). The agent restores the default profile
 by itself only at sign-in (FR-038); a sign-in is told apart from a start by hand
 by the flag the sign-in entry carries (FR-046).
 
+**FR-089 Windows that arrive once a sign-in restore is ready**
+Priority: Should
+Requirement: After the restore that runs at sign-in says ready, until the
+user's first key press or mouse click or the ceiling (FR-079), the ScreenState
+agent shall put away, as FR-063 and FR-064 describe, each visible window not
+already minimised whose application the profile does not name, excluding its
+own windows. It shall deal with each window once: one asked to close and still
+open when the watch ends shall be minimised. It shall record each in the log,
+since the report has already been handed over. A restore asked for through
+Apply or the tray shall do none of this.
+Rationale: reported 2026-12-07 by the owner. Windows starts the applications in
+the sign-in entries one at a time, each after the last has finished starting,
+so the ones queued after this product start once its restore is under way or
+over; measured that day, PCPanel was started last of sixteen, 93 seconds after
+Explorer and eight seconds after the restore said ready; it came up on top of
+the arrangement. FR-063 sweeps once, so it cannot see them. The order Explorer
+uses is not the order of the entries, so starting this product later is no
+answer. It ends at the first key press or click because from then on a window
+appearing is one the user opened. It is the sign-in restore alone for the
+reason FR-064 is.
+Acceptance: Given the setting of FR-064 on and a sign-in restore that has said
+ready, when a window of an application the profile does not name appears, then
+it is asked to close once and the log names it; where it is still open at the
+user's first key press, it is minimised and the log says it did not close.
+Given the setting off, then it is minimised. Given a restore through Apply,
+then it is left alone.
+Verified by: application tests over the fake desktop and the fake events, one
+per case.
+
 **FR-065 Progress while a restore runs**
 Priority: Should
 Requirement: While a restore started from the manager is running, the manager
@@ -1573,7 +1602,7 @@ not in the Must or Should figures.
 | Priority | Count | Notes |
 |---|---|---|
 | Must | 77 | The product does not work without any one of them. |
-| Should | 26 | FR-014, FR-036, FR-037, FR-049, FR-056, FR-058, FR-059, FR-060, FR-064, FR-065, FR-066, FR-067, FR-068, FR-072, FR-078, FR-081, FR-082, FR-083, FR-085, FR-086, FR-087, NFR-PERF-006, NFR-PERF-008, NFR-USE-001, NFR-USE-002 and DATA-007. |
+| Should | 27 | FR-014, FR-036, FR-037, FR-049, FR-056, FR-058, FR-059, FR-060, FR-064, FR-089, FR-065, FR-066, FR-067, FR-068, FR-072, FR-078, FR-081, FR-082, FR-083, FR-085, FR-086, FR-087, NFR-PERF-006, NFR-PERF-008, NFR-USE-001, NFR-USE-002 and DATA-007. |
 | Could | 0 | |
 | Won't this time | 8 | OOS-1 to OOS-8. |
 | Withdrawn | 8 | FR-020, FR-021, FR-022, FR-028, FR-030, FR-076, NFR-PERF-002 and NFR-PERF-004. Kept in place with their numbers retired so nothing that cited them can quietly come to mean something else. |

@@ -364,7 +364,10 @@ Windows itself decides where to maximise it.
    rather than fighting an application for its own window (FR-034). The watch goes on after the
    restore has ended, in a watch of its own, until the user's first key press or click, the ceiling,
    a newer restore or the user stopping one; what it does then goes to the log, since the report has
-   been handed over.
+   been handed over. After a sign-in restore that watch also puts away, as step 6 does, each window
+   the profile does not name that arrives meanwhile (FR-089), because Windows starts the sign-in
+   entries one at a time and the ones queued after this product arrive once its sweep is done. Each
+   is dealt with once; one asked to close and still there when the watch ends is minimised.
 6. Once every entry is settled, each window the profile does not name is put out of the way
    (FR-063). It is minimised; at sign-in with FR-064 turned on it is asked to close instead (see
    What a restore never does). The restore then waits for the windows it asked and for no others:

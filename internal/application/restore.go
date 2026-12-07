@@ -195,7 +195,7 @@ func (service *RestoreService) restore(
 	// A restore stopped part way (FR-049, FR-061) has already dropped its
 	// placed windows (abandonRemaining), so this begins no watch for it.
 	if err == nil {
-		service.keepWatching(ctx, state)
+		service.keepWatching(ctx, profile, state, why)
 	}
 	// Cleared before the done channel is closed, because a restore replacing
 	// this one waits on that channel and then states its own reading: clearing

@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"time"
+
+	"github.com/oernster/ScreenState/internal/domain"
 )
 
 // A restore acts on events, never on a wait (FR-079).
@@ -112,8 +114,10 @@ func (service *RestoreService) whyGivenUp(state *restoreState) string {
 
 // keepWatching carries on FR-033's watch of the windows a restore placed after
 // the restore itself has ended, so a window that moves itself once the splash
-// says ready is still put back. It stops at the user's first key press or
-// click, at the ceiling or when a newer restore begins.
+// says ready is still put back. After a sign-in restore it also puts away the
+// windows the profile does not name that arrive meanwhile (FR-089). It stops at
+// the user's first key press or click, at the ceiling or when a newer restore
+// begins.
 //
 // It is a watch of its own, begun as the restore's ends. The restore's watch
 // saw no key press or click (givenUp would say so), so none has come between
@@ -122,8 +126,13 @@ func (service *RestoreService) whyGivenUp(state *restoreState) string {
 // What it does goes to the log, never to the report, which the restore has
 // already handed over for reading: writing to it now would race whoever reads
 // it.
-func (service *RestoreService) keepWatching(ctx context.Context, state *restoreState) {
-	if len(state.placed) == 0 || service.givenUp(state) {
+func (service *RestoreService) keepWatching(
+	ctx context.Context,
+	profile domain.Profile,
+	state *restoreState,
+	why trigger,
+) {
+	if (len(state.placed) == 0 && why != atSignIn) || service.givenUp(state) {
 		return
 	}
 	watchCtx, stop := context.WithCancel(ctx)
@@ -147,6 +156,7 @@ func (service *RestoreService) keepWatching(ctx context.Context, state *restoreS
 	for _, placed := range tail.placed {
 		scratch.Track(placed.application)
 	}
+	late := service.lateStrangersFor(profile, why, scratch)
 	go func() {
 		defer stop()
 		defer func() {
@@ -154,11 +164,21 @@ func (service *RestoreService) keepWatching(ctx context.Context, state *restoreS
 				service.log.Step(fmt.Sprintf("watching the placed windows failed unexpectedly: %v", recovered))
 			}
 		}()
-		for len(tail.placed) > 0 && !service.givenUp(tail) {
+		// Once before the first wait: a window that arrived while the restore
+		// waited out the flashing (FR-080) has already been and gone as an
+		// event.
+		service.putAwayLate(ctx, late, scratch)
+		for (len(tail.placed) > 0 || late.active) && !service.givenUp(tail) {
 			if err := service.await(ctx, tail); err != nil {
 				break
 			}
 			service.recheck(ctx, tail)
+			service.putAwayLate(ctx, late, scratch)
+		}
+		// A newer restore ending this watch takes the desktop over from it, so
+		// nothing is put away behind that restore's back.
+		if ctx.Err() == nil {
+			service.settleLate(ctx, late, scratch)
 		}
 		service.logAfterwards(scratch)
 	}()
@@ -169,6 +189,9 @@ func (service *RestoreService) keepWatching(ctx context.Context, state *restoreS
 // recheck can write to it, which leaves the ones nothing happened to at the
 // reason every entry starts with; those are not news.
 func (service *RestoreService) logAfterwards(scratch *Report) {
+	for _, note := range scratch.Notes {
+		service.log.Step("after the restore, " + note)
+	}
 	for _, entry := range scratch.Entries() {
 		for _, note := range entry.Notes {
 			service.log.Step(fmt.Sprintf("after the restore, %s %s", entry.Application, note))
