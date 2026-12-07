@@ -188,13 +188,16 @@ func (service *RestoreService) restore(
 		ceiling:  ceiling,
 	}
 	err := service.guardedRun(runCtx, profile, state, why)
+	// Read before cancel below ends the context for every restore alike: here
+	// it says whether this one was stopped part way (FR-049, FR-061).
+	stoppedPartWay := runCtx.Err() != nil
 
 	cancel()
 	report.Finish(service.clock.Now())
 	service.announceReady(report)
-	// A restore stopped part way (FR-049, FR-061) has already dropped its
-	// placed windows (abandonRemaining), so this begins no watch for it.
-	if err == nil {
+	// A restore stopped part way begins no watch: from Stop on (or from a newer
+	// restore on) the desktop is no longer this restore's to arrange (FR-089).
+	if err == nil && !stoppedPartWay {
 		service.keepWatching(ctx, profile, state, why)
 	}
 	// Cleared before the done channel is closed, because a restore replacing

@@ -5,6 +5,8 @@ import (
 	"errors"
 	"testing"
 	"time"
+
+	"github.com/oernster/ScreenState/internal/domain"
 )
 
 // FR-089: a window the profile does not name that arrives once a sign-in
@@ -73,7 +75,7 @@ func TestAWindowArrivingAfterASignInRestoreIsAskedToClose(t *testing.T) {
 	service := lateRestore(t, desktop, log, arrivingAfterwards(desktop, 2, reached), &fakeStrangers{closing: true})
 
 	signInWith(t, service)
-	log.waitFor(t, "appeared once the desktop was ready")
+	log.waitFor(t, "appeared once the desktop was ready to close: "+notepad.String())
 	awaitReached(t, reached)
 	if asked := desktop.closedCount(lateArrival.ID); asked != 1 {
 		t.Fatalf("the late window was asked to close %d time(s)", asked)
@@ -140,6 +142,38 @@ func TestApplyLeavesALateWindowAlone(t *testing.T) {
 	}
 	if put := putAwayCalls(desktop, lateArrival.ID); len(put) != 0 {
 		t.Fatalf("Apply put a late window away")
+	}
+}
+
+// A sign-in restore the user cancels watches nothing afterwards, late windows
+// included (FR-049): from Stop on, the desktop is the user's.
+func TestACancelledSignInRestoreWatchesNothingAfterwards(t *testing.T) {
+	t.Parallel()
+	desktop := &fakeDesktop{displays: []Display{primaryDisplay}, windows: []Window{aWindow(1, pigeonpost, at(0))}}
+	clock := newFakeClock()
+	events := &fakeEvents{clock: clock}
+	profile, _ := domain.NewProfile("Desk",
+		domain.Entry{Application: pigeonpost, Running: true, Placements: []domain.Placement{onPrimary}},
+		domain.Entry{Application: stellody, Running: true, Placements: []domain.Placement{onPrimary}})
+	service := NewRestoreService(desktop, newFakeProcesses(pigeonpost, stellody), &fakeLauncher{},
+		newFakeStore(profile.WithDefault(true)), clock, &fakeLog{}, Policy{Ceiling: time.Minute},
+		&fakeCeilings{}, screenst, &fakeStrangers{closing: true}, &fakeSplash{}, events)
+	// The first wait is where the user presses Stop, as the cancel test does.
+	clock.onSleep = func(ctx context.Context, _ *fakeClock, count int) {
+		if count == 1 {
+			go service.Cancel()
+			<-ctx.Done()
+		}
+	}
+
+	if _, _, err := service.RestoreDefault(context.Background()); err != nil {
+		t.Fatalf("a cancelled restore answered an error: %v", err)
+	}
+	events.mutex.Lock()
+	watches := events.watches
+	events.mutex.Unlock()
+	if watches != 1 {
+		t.Fatalf("%d watches were begun: a cancelled sign-in restore went on watching", watches)
 	}
 }
 
