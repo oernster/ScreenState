@@ -343,10 +343,9 @@ an application this restore started itself.
 ### Nothing is ever ended; closing is the user's choice, at sign-in only
 
 The agent never terminates a program. Windows the profile does not name are
-asked to close only during the sign-in restore and only where the user has
-turned that on; it is off until they do. Apply and a start by hand minimise
-them whatever the setting says. A window asked to close that stays is
-minimised.
+asked to close only at sign-in and only where the user has turned that on; it
+is off until they do. Apply, from the manager or the tray, minimises them
+whatever the setting says. A window asked to close that stays is minimised.
 
 - **Rather than:** forbidding closing outright; closing whenever the desktop
   needs tidying. Some applications survive their window closing while others
@@ -357,17 +356,24 @@ minimised.
 - **Costs:** with the setting on, an ordinary application not in the profile
   ends at sign-in.
 
-### Windows the profile does not name are minimised
+### Windows the profile does not name are put away
 
 Once a restore has settled everything it can, every visible window the
-profile does not name is minimised. This product's own windows, hidden
-windows and windows already minimised are left alone.
+profile does not name is put away: minimised; at sign-in it is asked to close
+instead where the user has chosen that. This product's own windows, hidden windows
+and windows already minimised are left alone. After a sign-in restore says
+ready, a window of that kind appearing before the user's first key press or
+click is put away the same way, once each, until the ceiling; the log names
+it, since the report has been handed over. Apply does not do this.
 
 - **Rather than:** leaving applications that start with Windows on top of the
-  arrangement.
-- **Gains:** the arrangement is what the user sees.
+  arrangement; starting ScreenState later at sign-in, since Windows was
+  measured not to start the sign-in entries in the order they are registered.
+- **Gains:** the arrangement is what the user sees, even for applications
+  Windows starts after the restore has ended.
 - **Costs:** those applications stay on the taskbar, which is why closing is
-  offered.
+  offered. An application that starts late at sign-in cannot come up in front
+  until the user has pressed a key or clicked.
 
 ## The keyboard and the taskbar
 

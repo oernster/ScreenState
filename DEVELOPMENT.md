@@ -8,7 +8,7 @@ is cut. Every command is PowerShell, run from the repository root.
 | Tool | Needed for | Get it |
 |---|---|---|
 | Go, at the version `go.mod` names or later | everything | [go.dev/dl](https://go.dev/dl/) |
-| Wails CLI v2.12.0 | both programs, each of which has a window | `go install github.com/wailsapp/wails/v2/cmd/wails@v2.12.0` |
+| Wails CLI, at the version of `github.com/wailsapp/wails/v2` that `go.mod` requires | both programs, each of which has a window | `go install github.com/wailsapp/wails/v2/cmd/wails@` followed by that version |
 | WebView2 runtime | running either program | ships with Windows 11 |
 | A C compiler for cgo, such as [WinLibs](https://winlibs.com/) gcc on `PATH` | the race-detector pass of the gate, which every build runs | [winlibs.com](https://winlibs.com/) |
 | Python 3 | stamping the version into the site, which every build does | [python.org](https://www.python.org/downloads/) |

@@ -166,7 +166,8 @@ the user's own profile store.
 Rationale: OOS-7, C-2.
 Acceptance: Given two Windows users each holding profiles, when one signs in,
 then the manager lists only that user's profiles.
-Verified by: an integration test over a redirected store root.
+Verified by: an integration test that the store sits under the signed-in user's
+own local application data directory.
 
 **FR-002 Named profiles**
 Priority: Must
@@ -444,9 +445,11 @@ user's first key press or mouse click or the ceiling (FR-079), the ScreenState
 agent shall put away, as FR-063 and FR-064 describe, each visible window not
 already minimised whose application the profile does not name, excluding its
 own windows. It shall deal with each window once: one asked to close and still
-open when the watch ends shall be minimised. It shall record each in the log,
-since the report has already been handed over. A restore asked for through
-Apply or the tray shall do none of this.
+open at that key press or click or the ceiling shall be minimised. It shall
+record each in the log, since the report has already been handed over. A
+restore asked for through Apply or the tray shall do none of this, nor shall a
+sign-in restore the user stopped or a newer restore replaced; a newer restore
+or Stop ends the watch, leaving the windows to whatever comes next.
 Rationale: reported 2026-12-07 by the owner. Windows starts the applications in
 the sign-in entries one at a time, each after the last has finished starting,
 so the ones queued after this product start once its restore is under way or
@@ -734,8 +737,8 @@ application did not start".
 
 **FR-079 A restore acts on events, never on a wait**
 Priority: Must
-Requirement: While a restore runs (and while FR-033 watches the windows it
-placed) the ScreenState agent shall read the desktop again only when Windows
+Requirement: While a restore runs (and while FR-033 and FR-089 watch the
+desktop after it) the ScreenState agent shall read the desktop again only when Windows
 reports a change: a window created, shown, hidden, cloaked, uncloaked,
 destroyed or moved; the displays changing; a taskbar button added, taken away or
 flashing (FR-080). Where the agent needs to know that something will not happen (an application asked for a window shows none,
@@ -798,7 +801,8 @@ splash says ready.
 Priority: Must
 Requirement: The ScreenState agent shall not terminate any process it did not
 start. It shall not close any window either, with one exception: at sign-in, a
-window the profile does not name, while the user has turned FR-064 on.
+window the profile does not name, while the user has turned FR-064 on (FR-064,
+FR-089).
 Rationale: C-3, widened by measurement, then narrowed by a decision. Terminating
 is never allowed and never will be. Closing was forbidden too, once OQ-4 showed
 that closing a window ends some applications outright, which is a termination
@@ -1013,8 +1017,8 @@ Acceptance: Given a profile ranking Claude 1 and Terminal 2, both on the primary
 display, when a sign-in restore starts Terminal after Claude, then when the
 splash says ready Claude is drawn over Terminal.
 Verified by: an application test asserting the order of the fake desktop's
-restack calls; the desktop probe of TestPlacingKeepsTheStackingOrder extended
-to a recorded order; the hand check on the reference machine.
+restack calls; the desktop probe TestRestackingPutsTheRecordedOrderBack; the
+hand check on the reference machine.
 
 **FR-084 Stacking without activation**
 Priority: Must
@@ -1025,8 +1029,8 @@ restacking by activation would undo what FR-075 cleared.
 Acceptance: Given a profile ranking Claude 1 and Terminal 2 and the user typing
 into Notepad, when FR-083 restacks them, then Notepad still holds the keyboard
 and neither Claude nor Terminal was activated.
-Verified by: the desktop probe counting WM_ACTIVATE, as
-TestMaximisingDoesNotActivate does.
+Verified by: the desktop probe TestRestackingDoesNotActivate, counting
+WM_ACTIVATE as TestMaximisingDoesNotActivate does.
 
 **FR-085 A window that cannot be restacked**
 Priority: Should
@@ -1191,7 +1195,7 @@ and nothing to read.
 
 ### 3.2 Non-functional requirements
 
-Every number below is measured on the reference machine in section 2.3.
+Every number below is a target, read on the reference machine in section 2.3.
 
 **NFR-PERF-001 Placement speed**
 Priority: Must
@@ -1551,6 +1555,7 @@ requirement or is recorded as deliberately unaddressed.
 | Ranks damaged by a hand edit | DATA-007. The profile restores as holding no ranks. |
 | An older build opening a ranked profile | DATA-006. It lists and applies it, ignoring the ranks; a rewrite by it drops them. |
 | A window captured minimised | Ranked like any other (FR-081); stacking a minimised window changes nothing on screen. |
+| An application the profile does not name starting after "ready" | FR-089 at sign-in, until the first key press or click or the ceiling; Apply leaves it alone. |
 | An application raising its own window after "ready" | Not fought. Keeping the order once a restore has ended stays out of scope (OOS-2); FR-033 watches position, not order. |
 
 ---
@@ -1602,7 +1607,7 @@ not in the Must or Should figures.
 | Priority | Count | Notes |
 |---|---|---|
 | Must | 77 | The product does not work without any one of them. |
-| Should | 27 | FR-014, FR-036, FR-037, FR-049, FR-056, FR-058, FR-059, FR-060, FR-064, FR-089, FR-065, FR-066, FR-067, FR-068, FR-072, FR-078, FR-081, FR-082, FR-083, FR-085, FR-086, FR-087, NFR-PERF-006, NFR-PERF-008, NFR-USE-001, NFR-USE-002 and DATA-007. |
+| Should | 27 | FR-014, FR-036, FR-037, FR-049, FR-056, FR-058, FR-059, FR-060, FR-064, FR-065, FR-066, FR-067, FR-068, FR-072, FR-078, FR-081, FR-082, FR-083, FR-085, FR-086, FR-087, FR-089, NFR-PERF-006, NFR-PERF-008, NFR-USE-001, NFR-USE-002 and DATA-007. |
 | Could | 0 | |
 | Won't this time | 8 | OOS-1 to OOS-8. |
 | Withdrawn | 8 | FR-020, FR-021, FR-022, FR-028, FR-030, FR-076, NFR-PERF-002 and NFR-PERF-004. Kept in place with their numbers retired so nothing that cited them can quietly come to mean something else. |

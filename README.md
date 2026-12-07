@@ -19,8 +19,8 @@ Site: [ernster.dev/ScreenState](https://ernster.dev/ScreenState/)
 People who arrange the same windows across the same displays every time they sign in, especially
 across several monitors; they would rather not.
 
-It is not for arranging windows as you work: it acts when you sign in or press Apply, never
-continuously. Nor is it for bringing back what is inside an application, nor for anything but
+It is not for arranging windows as you work: it acts when you sign in or press Apply and in the
+short watch that follows, until your first key press or click; never continuously. Nor is it for bringing back what is inside an application, nor for anything but
 Windows.
 
 ## What it does
@@ -33,8 +33,9 @@ Windows.
 - **Restores the default profile at sign-in**, waiting in the notification area without opening a
   window. It starts what is missing and places each window as soon as it appears, without waiting
   for the slowest application. A message on every display says the desktop is being prepared, then
-  that it is ready. How long a restore waits for windows that have not appeared is yours to set in
-  Settings.
+  that it is ready. Until your first key press or click, a window that moves itself after being
+  placed is put back once. How long a restore waits for windows that have not appeared is yours to
+  set in Settings.
 - **Applies any profile on demand** from the tray menu or the manager. A restore started from the
   manager can be stopped with Stop the restore on its Applying panel; every window already placed
   stays where it is and the report says the restore was cancelled.
@@ -56,7 +57,9 @@ Windows.
 - **Leaves the keyboard and the taskbar alone.** Nothing it starts or places takes the keyboard
   from the window you are typing in; no taskbar button is left lit, red or missing its icon.
 - **Puts away the windows the profile does not name**, by minimising them; at sign-in it can close
-  them instead, if you turn that on.
+  them instead, if you turn that on. Windows starts your sign-in applications one at a time, so
+  some arrive after the desktop says ready: until your first key press or click, each window of
+  that kind is put away the same way, once. Apply never does this.
 - **Reports what it could not do**, naming each application and the reason; the report is a click
   away in the tray menu and in the manager's Help. The tray icon's tooltip says what the last
   restore did and is read again after every restore, wherever it was started. While the last
@@ -115,8 +118,8 @@ tick the box that says otherwise.
 
 ## Using it
 
-The agent waits in the notification area. Click its icon or launch it again from the Start Menu or
-its desktop shortcut and the manager opens: the profiles down the left, what the selected profile
+The agent waits in the notification area. Click its icon or launch it again from its Start Menu or
+desktop shortcut (where setup made one) and the manager opens: the profiles down the left, what the selected profile
 arranges beside them and its buttons down the right, with the settings behind the gear at the top.
 Starting it by hand arranges nothing; only a sign-in does that by itself, while Apply does it whenever you ask.
 Right-click the icon instead for the menu, which applies a profile, opens the manager, starts a

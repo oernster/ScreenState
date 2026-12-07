@@ -112,8 +112,8 @@ concrete adapters and injects them into the use cases by constructor injection. 
 locator and no auto-wiring; nothing in the domain or the application holds state at package level.
 The code behind a Win32 callback does, because the callback carries no pointer back to the object
 that set it: in `internal/ui` the tray and the splash each keep their one live instance; in `win32`
-the event hooks keep the watches running now, the window enumeration keeps the list being gathered
-and the shell's registered message number is read once.
+the event hooks keep the watches running now, the window and monitor enumerations keep the lists
+being gathered and the shell's registered message number is read once.
 
 The structural test whitelists `main.go` alone. That whitelist is load-bearing rather than decorative:
 emptying it makes the test fail naming `main.go`, which is how it was confirmed that the root is seen
@@ -367,7 +367,9 @@ Windows itself decides where to maximise it.
    been handed over. After a sign-in restore that watch also puts away, as step 6 does, each window
    the profile does not name that arrives meanwhile (FR-089), because Windows starts the sign-in
    entries one at a time and the ones queued after this product arrive once its sweep is done. Each
-   is dealt with once; one asked to close and still there when the watch ends is minimised.
+   is dealt with once; one asked to close and still there at the user's first key press or click or
+   the ceiling is minimised. A sign-in restore stopped part way begins no watch at all; a newer
+   restore or Stop ends a running one, leaving its windows to whatever comes next.
 6. Once every entry is settled, each window the profile does not name is put out of the way
    (FR-063). It is minimised; at sign-in with FR-064 turned on it is asked to close instead (see
    What a restore never does). The restore then waits for the windows it asked and for no others:
@@ -425,9 +427,9 @@ the way to arrange the desktop mid-session.
 
 ## What a restore never does
 
-It never terminates a process (FR-029, C-3). It closes a window only during the restore that runs
-at sign-in, only where the user has turned FR-064 on and only a window the profile being restored
-does not name. Apply minimises whatever the setting says. The two are told apart by which door the
+It never terminates a process (FR-029, C-3). It closes a window only after a sign-in, during the
+restore that runs then or the watch that follows it (FR-089), only where the user has turned FR-064
+on and only a window the profile being restored does not name. Apply minimises whatever the setting says. The two are told apart by which door the
 restore came through: `RestoreDefault` is reached only from the sign-in start, `Restore` only from
 Apply.
 
@@ -443,13 +445,14 @@ The bound is held by the shape of the code rather than by a rule someone has to 
 method to terminate anything; it allows exactly three that speak of closing: `Desktop.Close`, which
 asks one window, plus the two halves of the setting that decide whether it is asked at all. A fourth
 fails the suite. A window that is asked and does not go is minimised instead, which is what the
-setting's other arm would have done; the report says which windows those were.
+setting's other arm would have done; the report says which windows those were (the log, for a
+window that arrived after a sign-in restore said ready).
 
 ## Data locations
 
 | What | Where |
 |---|---|
-| Profiles | `%LOCALAPPDATA%\ScreenState\profiles\<name>.json`, one file each; the file name is the name folded the way the manager compares names, every other letter escaped at a fixed width, so two names share a file exactly when the manager calls them one name |
+| Profiles | `%LOCALAPPDATA%\ScreenState\profiles\<name>.json`, one file each; the file name is the name folded the way the manager compares names, every other letter escaped at one of two fixed widths, so no escape reads as the start of another and two names share a file exactly when the manager calls them one name |
 | Step log | `%LOCALAPPDATA%\ScreenState\Log.txt`; each run cuts it down to the 10 most recent restores as it starts (NFR-OBS-001), counting the step `application.RestoreBegins` opens |
 | Installed files | `%LOCALAPPDATA%\Programs\ScreenState\`, the agent, its licence and a copy of setup as `uninstall.exe` |
 | Settings | `%LOCALAPPDATA%\ScreenState\settings.json`, the update setting, the skipped version, what a restore does with the windows a profile does not name and the ceiling, written as a Go duration such as `20m0s` |
@@ -489,7 +492,7 @@ log on every run (DATA-003) and under the manager's profile list (NFR-REL-002). 
 cannot be read or is not a profile at all. So is a file whose name is not the one its profile is
 kept under (renamed or copied by hand) and every file of two holding one name: otherwise sign-in
 could apply a profile the manager does not show. Every operation on a profile acts on the file it
-was read from; a file named as builds up to 1.3.0 named it is still its profile's. A file in the
+was read from; a file named the way earlier builds named it is still its profile's. A file in the
 way of a new profile is never written over: the save is refused. The store answers them through
 `ProfileStore.Unreadable` and `ManagerService.Unreadable` passes them to the page; nothing ever
 writes to such a file. A profile file states its format and whether each entry is running, since
@@ -505,8 +508,8 @@ tray is handed a callback and asks for the manager rather than opening anything 
 
 **The window is a client of the use cases.** `app.go` holds the facade itself and most of the
 shapes crossing the boundary, the rest sitting beside the method that answers them (the unreadable
-file and the progress reading in `app_profiles.go`, About and its credits in `about.go`); `about.go`
-answers About and the licence text. `app_window.go` holds the window's own life: coming up, taking
+file and the progress reading in `app_profiles.go`, About, its credits and the licence text in
+`about.go`). `app_window.go` holds the window's own life: coming up, taking
 the keyboard, hiding, refusing a close under a dialog and quitting. `app_profiles.go` holds most
 of the bound methods, each a call into one of the services: `ManagerService`, `CaptureService`,
 `RestoreService`, `TrayService` for Apply and `UpdateService` for the update check. The only other
@@ -661,7 +664,7 @@ invisible and work in progress can never raise a prompt. Nothing re-checks those
 direction is deliberate: a missed offer costs a user a day, while a spurious one costs the credibility
 of every later offer.
 
-**Only an https link reaches the browser.** The release page and the download are opened in the
+**Only an https release link reaches the browser.** The release page and the download are opened in the
 user's own browser, which hands any other scheme to whatever program claims it. A release naming
 a link that is not https is passed over as a feed that answered something unreadable, with a line
 in the log.
@@ -699,7 +702,8 @@ agent as an embedded zip, so one downloaded file is the whole distribution.
 paths, the fenced payload extraction, the version comparison, the registry writes, the shortcut
 handling and the process work. `installer/app.go` is a facade over it and owns no install logic at all,
 so what an install does can be read in one place and exercised without a window. The portable half
-carries unit tests; the Windows half sits behind a build tag with no-op stubs beside it, so the package
+carries unit tests; the Windows half sits behind a build tag with stubs beside it that answer
+"unsupported", so the package
 still builds and vets on a machine that is not Windows.
 
 **One reading of the machine decides everything.** `DetectState` on the facade looks once and
@@ -771,8 +775,8 @@ function counts once a test reaches any statement in it. Infrastructure sits del
 it: the Windows half needs a real desktop; gating it would mean either a number that means nothing
 or tests that assert what happened to be on screen.
 
-Measured statement coverage on 2026-09-22: domain 100%, application 97.3%, clock 100%, store 93.8%,
-settings 91.2%, instance 90.9%, runlog 76.7%, win32 41.6%, setup 33.6%, ui 25.8%, the root package
+Measured statement coverage on 2026-12-07: domain 100%, application 97.5%, clock 100%, store 93.5%,
+settings 91.2%, instance 90.9%, runlog 76.7%, win32 41.6%, setup 41.9%, ui 25.8%, the root package
 (the composition root and the manager's facade) 16.8%. The shortfalls outside the floor are IO and
 platform failures that would need the disk or the window manager to fail mid-call, plus the Win32
 calls themselves; they are not padded with tests that assert nothing.
@@ -832,7 +836,8 @@ stacking order; the user cannot predict that from the order they opened them.
 **Moving a window and starting an application are proved by use, not by test.** No test the gate
 runs calls either, because both would disturb the desktop of whoever ran the suite; the opt-in
 probes above place and restack windows of their own and no other. Restoring a recorded stacking
-order at a real sign-in has not yet been seen; TESTING.md lists the check. Both are run at every
+order at a real sign-in has not yet been seen; nor has putting away a window that arrives once a
+sign-in restore is ready (FR-089). Both are checked by hand in a real build. Both are run at every
 sign-in on the reference machine, where the log records each application started and each window
 placed.
 
@@ -851,7 +856,7 @@ window back off screen and a close is refused under a dialog while a quit never 
 for the agent, which settles the layout, the palette and the wiring and settles nothing else. What
 neither has settled: real keyboard focus and the ring, the second-launch message, the tray opening a
 named panel, the donate link and the update offer on screen. Those are read off a run, not off a
-suite, so they are checked by the list in TESTING.md. So are the ones added most recently, whose
+suite, so they are checked by hand in a real build. So are the ones added most recently, whose
 rules the suite holds where they have any: stopping a restore, the tray's badge, matching a
 packaged application after an update, the ceiling set in the settings dialog, a start by hand
 arranging nothing, the manager taking the splash down, the three-part main screen, applications
@@ -901,7 +906,7 @@ these open. Each was confirmed in the code, not inferred:
   the window opens (`serve` returns the error); one that cannot be listed shows the error panel
   rather than the note under the profile list the rationale describes.
 - **NFR-MAINT-002, coverage.** The requirement says 100 percent; the gate holds every function
-  reached, not every statement (97.3% of the application's statements on this date), as
+  reached, not every statement (97.5% of the application's statements, measured 2026-12-07), as
   [TESTING.md](TESTING.md) states.
 
 What remains beyond these is proving the rest: see the known limits above.

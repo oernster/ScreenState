@@ -4,13 +4,13 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>What's new in ScreenState: release history</title>
-    <meta name="description" content="ScreenState's release history: profiles that do what the list says, a website with a page for each job, applications and displays named the way you know them, windows back in the order you left them and the first release.">
+    <meta name="description" content="ScreenState's release history: late arrivals at sign-in put away too, profiles that do what the list says, a website with a page for each job, applications and displays named the way you know them, windows back in the order you left them and the first release.">
     <meta name="theme-color" content="#0b0e14">
     <link rel="icon" type="image/png" href="icon.png">
     <link rel="apple-touch-icon" href="icon.png">
     <meta property="og:type" content="website">
     <meta property="og:title" content="What's new in ScreenState: release history">
-    <meta property="og:description" content="Profiles that do what the list says, applications and displays named the way you know them, windows back in the order you left them and the first release.">
+    <meta property="og:description" content="Late arrivals at sign-in put away too, profiles that do what the list says, applications and displays named the way you know them, windows back in the order you left them and the first release.">
     <meta property="og:image" content="https://ernster.dev/ScreenState/icon.png">
     <meta property="og:url" content="https://ernster.dev/ScreenState/whats-new.html">
     <link rel="canonical" href="https://ernster.dev/ScreenState/whats-new.html">
@@ -23,7 +23,7 @@
     <meta property="og:locale" content="en_GB">
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="What's new in ScreenState: release history">
-    <meta name="twitter:description" content="Profiles that do what the list says, applications and displays named the way you know them, windows back in the order you left them and the first release.">
+    <meta name="twitter:description" content="Late arrivals at sign-in put away too, profiles that do what the list says, applications and displays named the way you know them, windows back in the order you left them and the first release.">
     <meta name="twitter:image" content="https://ernster.dev/ScreenState/icon.png">
     <meta name="twitter:image:alt" content="ScreenState app icon">
     <link rel="stylesheet" href="styles.css?v=930dffa9db">
@@ -63,7 +63,8 @@
         <h2>What's new</h2>
         <div class="prose">
             <p>Recent releases have focused on making ScreenState trustworthy on a real
-                desktop: profiles that cannot quietly share a file or be applied without
+                desktop: applications that start late at sign-in put away like the rest,
+                profiles that cannot quietly share a file or be applied without
                 being listed, windows that come back in the order you left them,
                 applications and displays named the way you know them. One release changed
                 only the website, giving it a page for each job.</p>
@@ -72,7 +73,18 @@
         <div class="changelog">
 
             <div class="card">
-                <div class="ver-tag">v<!--VERSION-->1.4.0<!--/VERSION--></div>
+                <div class="ver-tag">v<!--VERSION-->1.5.0<!--/VERSION--></div>
+                <h3>Late arrivals at sign-in are put away too</h3>
+                <ul>
+                    <li>Windows starts the applications in your sign-in list one at a time, so some start while ScreenState arranges the desktop or just after it says ready. Their windows could come up on top of the arrangement, because the windows a profile does not name were put away only once</li>
+                    <li>After the sign-in restore says ready, ScreenState now keeps watching until your first key press or click. A window that arrives meanwhile from an application the profile does not name is put away like the ones already there: asked to close where you have turned that on, minimised otherwise</li>
+                    <li>Each window is dealt with once and named in the log. One asked to close that is still open when you start working is minimised</li>
+                    <li>Pressing Apply never does this: the windows that appear then belong to the session you are working in</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <div class="ver-tag">v1.4.0</div>
                 <h3>Profiles that do what the list says</h3>
                 <ul>
                     <li>A profile file renamed or copied by hand in the profiles folder could be left out of the manager's list yet still be applied when you signed in. It is now named under the list with the reason; it is neither listed nor applied until it is put back under the file name the reason gives</li>
@@ -91,9 +103,7 @@
                     <li>The program itself is unchanged in this release</li>
                     <li>The site is three pages instead of one long page: Home, Features and Install. Its address is now ernster.dev/ScreenState; the old address redirects there</li>
                     <li>The Install page carries a Windows card whose button fetches the setup program straight from the newest release, so the link cannot go stale. It shows the version, the file's size and why Windows may show a SmartScreen warning</li>
-                    <li>Every section has its spacing back. Each page links its stylesheet by a fingerprint of its content, so a browser never pairs a new page with an old cached stylesheet</li>
-                    <li>DECISIONS-TRADEOFFS.md sets out the deliberate choices ScreenState rests on: what was chosen, what was given up and what each one costs</li>
-                </ul>
+                    <li>Every section has its spacing back. Each page links its stylesheet by a fingerprint of its content, so a browser never pairs a new page with an old cached stylesheet</li>                </ul>
             </div>
 
             <div class="card">
